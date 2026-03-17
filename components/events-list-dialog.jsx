@@ -1,0 +1,85 @@
+import {format} from "date-fns";
+import {
+    Modal,
+    ModalContent,
+    ModalHeader,
+    ModalTitle,
+    ModalTrigger,
+} from "@/components/responsive-modal";
+import {cn} from "@/lib/utils";
+import {useCalendar} from "@/components/calendar-context";
+import {formatTime} from "@/components/helpers";
+import {dayCellVariants} from "@/components/day-cell";
+import {EventBullet} from "@/components/event-bullet";
+import {EventDetailsDialog} from "@/components/event-details-dialog";
+import { fr } from "date-fns/locale";
+
+
+export function EventListDialog({
+    date,
+    events,
+    maxVisibleEvents = 3,
+    children
+}) {
+    const cellEvents = events;
+    const hiddenEventsCount = Math.max(cellEvents.length - maxVisibleEvents, 0);
+    const {badgeVariant, use24HourFormat} = useCalendar();
+
+    const defaultTrigger = (
+        <span className="cursor-pointer">
+			<span className="sm:hidden">+{hiddenEventsCount}</span>
+			<span className="hidden sm:inline py-0.5 px-2 my-1 rounded-xl border">
+				{hiddenEventsCount}
+                <span className="mx-1">plus...</span>
+			</span>
+		</span>
+    );
+
+    return (
+        <Modal>
+            <ModalTrigger asChild>{children || defaultTrigger}</ModalTrigger>
+            <ModalContent className="sm:max-w-[425px]">
+                <ModalHeader>
+                    <ModalTitle className="my-2">
+                        <div className="flex items-center gap-2">
+                            <EventBullet color={cellEvents[0]?.color} className="" />
+                            <p className="text-sm font-medium">
+                                Evénnement du {format(date, "EEEE d MMMM yyyy", { locale: fr })}
+                            </p>
+                        </div>
+                    </ModalTitle>
+                </ModalHeader>
+                <div className="max-h-[60vh] overflow-y-auto space-y-2">
+                    {cellEvents.length > 0 ? (
+                        cellEvents.map((event) => (
+                            <EventDetailsDialog event={event} key={event.id}>
+                                <div
+                                    className={cn(
+                                        "flex items-center gap-2 p-2 border rounded-md hover:bg-muted cursor-pointer",
+                                        {
+                                            // [dayCellVariants({color: event.color})]
+                                            [dayCellVariants({color: event?.status || event.color})]
+                                            :
+                                                badgeVariant === "colored",
+                                        }
+                                    )}>
+                                        <EventBullet color={event.color} />
+                                        <div className="flex justify-between items-center w-full text-gray-800">
+                                            <p className="text-sm font-medium">{event.title}</p>
+                                            <p className="text-xs">
+                                                {formatTime(event.startDate, use24HourFormat)}
+                                            </p>
+                                        </div>
+                                </div>
+                            </EventDetailsDialog>
+                        ))
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            Aucun événement pour cette date.
+                        </p>
+                    )}
+                </div>
+            </ModalContent>
+        </Modal>
+    );
+}
